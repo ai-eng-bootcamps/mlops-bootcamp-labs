@@ -1,0 +1,108 @@
+# capstone-ci.yml — CI template for the Module 9 capstone pipeline
+#
+# THIS FILE DOES NOT RUN IN THE COURSE REPO. It lives in ci/ (not
+# .github/workflows/) on purpose: it is a template you copy into YOUR OWN
+# repository at .github/workflows/capstone-ci.yml. Lab Phase 7 walks through
+# the move step by step.
+#
+# What this workflow is: the CI leg of Module 2's CI/CD/CT. Every push runs
+# the same gates you ran by hand in the lab — data validation, training, and
+# an evaluation gate — and fails the build if any of them fails. A reviewer
+# looking at your Actions tab sees a pipeline that refuses to ship a bad
+# model, which is worth more than any bullet point saying you understand CI.
+#
+# Action versions below (checkout@v7, upload-artifact@v7) were the current
+# majors as of July 2026. GitHub bumps these majors roughly yearly (usually
+# for a Node runtime upgrade); if the Actions log warns that a version is
+# deprecated, bump the major — the inputs used here are stable across majors.
+# astral-sh/setup-uv publishes exact release tags only (no moving major tag),
+# so it is pinned to v10.4.0, the current release as of November 2026.
+
+name: capstone-ci
+
+on:
+  push:
+    branches: [main]
+    # Only run when the pipeline itself changes. These paths assume the
+    # capstone files sit at your repo root (src/, ci/, pyproject.toml).
+    # If you keep the capstone in a subdirectory (for example `capstone/`)
+    # instead of the repo root, change every path accordingly: 'capstone/**'
+    # here, and set defaults.run.working-directory below to capstone.
+    paths:
+      - "src/**"
+      - "ci/**"
+      - "pyproject.toml"
+      - ".github/workflows/capstone-ci.yml"
+  # Manual trigger from the Actions tab — useful for demoing the pipeline
+  # (or a deliberately failing gate) without pushing a commit.
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    # If you keep the capstone in a subdirectory (for example `capstone/`)
+    # instead of the repo root, uncomment this block so every `run:` step
+    # starts there. Note that working-directory only applies to `run:`
+    # steps — you must also prefix the upload-artifact paths at the bottom
+    # with capstone/.
+    # defaults:
+    #   run:
+    #     working-directory: capstone
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installs uv; uv then downloads the requested Python itself.
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          # The capstone pins Python 3.14 (requires-python in pyproject.toml).
+          python-version: "3.14"
+          # Caches uv's download cache keyed on pyproject.toml, so
+          # repeat runs skip the ~200MB dependency download.
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync
+
+      # The data-quality gate (Module 3). validate.py exits 1 on a schema
+      # violation, which fails the build here — corrupt data never reaches
+      # the trainer. This is the same "pipeline halt" you triggered by hand
+      # in lab Phase 1.4, now enforced on every push.
+      - name: Data validation gate
+        run: uv run python src/validate.py
+
+      # Trains and registers the model into a CI-LOCAL, EPHEMERAL MLflow
+      # store: train.py writes mlruns.db + mlruns/ into the runner's
+      # workspace, which is destroyed when the job ends. That is the point —
+      # each CI run proves the pipeline can produce a good model from
+      # scratch; it does not touch any long-lived registry. Promotion to a
+      # real registry is a CD concern, deliberately out of scope here.
+      - name: Train and register model
+        run: uv run python src/train.py
+
+      # The evaluation gate (Module 9, Failure 2). Reads the accuracy of the
+      # run that the previous step just logged and fails the build if it is
+      # below GATE_MIN_ACCURACY. This is the model equivalent of failing the
+      # build on a failed test: "training succeeded" is not the same as
+      # "the model is good enough to ship."
+      - name: Evaluation gate
+        run: uv run python ci/gate.py
+        env:
+          GATE_MIN_ACCURACY: "0.90"
+
+      # Keep the run's evidence: the MLflow store (params, metrics, model
+      # artifact) and any generated reports. Downloadable from the run page
+      # for 90 days — the CI analogue of archiving a build artifact.
+      # if: always() uploads evidence even when a gate failed, which is
+      # exactly when you want to inspect it.
+      - name: Upload pipeline artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pipeline-evidence
+          path: |
+            mlruns.db
+            mlruns/
+            reports/
+          # reports/ only exists if you add a drift step; don't fail on it.
+          if-no-files-found: warn

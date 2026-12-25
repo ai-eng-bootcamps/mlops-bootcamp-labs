@@ -1,0 +1,9 @@
+# llm.toml - which LLM Part 4 uses. If it needs an API key, the key stays in
+# the environment variable that api_key_env names.
+# Part 4 of the lab shows the settings for other LLMs.
+
+[llm]
+base_url = "http://localhost:11434/v1/"
+model = "gemma3:1b"
+api_key_env = ""   # Ollama needs no key
+cost_model = ""    # an entry in the Part 3 price table, or "" for no cost

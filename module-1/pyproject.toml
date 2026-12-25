@@ -1,0 +1,14 @@
+[project]
+name = "module-1-lab"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "scikit-learn==1.7.2",
+    "numpy==2.3.2",
+    "skl2onnx==1.19.1",
+    "onnxruntime==1.24.1",
+    "onnx==1.20.0",
+    "protobuf==5.27.0",  # onnx transitive dep; unpinned, uv resolves a newer major that breaks ONNX export
+    "scipy==1.17.1",  # scikit-learn transitive dep; heaviest in the snapshot, pinned so a newer release cannot shift it
+    "joblib==1.5.3",  # scikit-learn transitive dep; pinned to the tested snapshot
+]

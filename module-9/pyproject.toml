@@ -1,0 +1,40 @@
+# pyproject.toml — MLOps Bootcamp Capstone
+# Direct dependencies pinned for reproducibility. Transitive dependencies
+# (beyond the two listed under Utilities) are NOT pinned and may float; for a
+# fully frozen environment, commit the uv.lock file that `uv sync` generates.
+# Tested on Python 3.14.
+# Install: uv sync
+
+[project]
+name = "module-9-lab"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    # Core ML
+    "scikit-learn==1.7.2",
+    "numpy==2.3.2",
+    "pandas==2.3.3",
+
+    # Experiment tracking and model registry (local mode, SQLite-backed)
+    "mlflow==3.15.0",
+    # pinned: mlflow 3.15.0 saves sklearn models with skops, and skops 0.15+ fails with this stack
+    "skops==0.14.0",
+
+    # Model serving API
+    "fastapi==0.111.0",
+    "uvicorn==0.30.1",
+    "pydantic==2.13.4",
+
+    # Data validation
+    "pandera==0.27.0",
+
+    # Drift detection
+    "evidently==0.4.28",
+
+    # Utilities (MLflow dependency, listed explicitly for clarity)
+    "sqlalchemy==2.0.31",
+    "alembic==1.13.1",
+]
+
+# Drift detection note: evidently 0.4.x is pinned for reproducibility; 0.7+ restructured
+# the API (from evidently import Report; from evidently.presets import DataDriftPreset).
