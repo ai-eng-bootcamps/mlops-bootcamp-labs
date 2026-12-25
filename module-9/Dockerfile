@@ -12,9 +12,8 @@
 #
 # Build (from the directory that holds this Dockerfile: module-9/ in your labs clone, or your repo root after the portfolio copy):
 #   docker build -t wine-classifier .
-# The labs repository has no .dockerignore: first create it next to this file
-# (lab Phase 7.3 lists its contents); without it, .venv/ and mlruns/ are sent
-# into the build context.
+# The .dockerignore next to this file keeps .venv/ and mlruns/ out of the
+# build context; if you copy the Dockerfile elsewhere, copy it too.
 #
 # Run (after src/train.py has populated mlruns.db + mlruns/ on the host):
 #   docker run --rm -p 8080:8080 \

@@ -1,0 +1,9 @@
+# Keep the build context to code only - the model store is mounted at
+# runtime, not baked into the image (see Dockerfile header).
+mlruns/
+mlruns.db
+logs/
+reports/
+__pycache__/
+*.pyc
+.venv/
