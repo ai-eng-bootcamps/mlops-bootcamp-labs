@@ -56,8 +56,9 @@ def rag_query(query: str, k: int = 3, chunk_size: int = 128, max_tokens: int = 2
     #         model gets the instructions once
     # TODO 2: call client.chat.completions.create() with the model and the messages
     #         and keep the result as response. Cap the output at max_tokens: OpenAI's
-    #         gpt-5 models take the cap as max_completion_tokens and accept no
-    #         temperature; every other endpoint takes max_tokens and temperature=0.0
+    #         gpt-6 models take the cap as max_completion_tokens, with
+    #         reasoning_effort="none" and no temperature; every other endpoint takes
+    #         max_tokens and temperature=0.0
     raise NotImplementedError("Module 7: implement generate - see the lab")
 
     answer = response.choices[0].message.content

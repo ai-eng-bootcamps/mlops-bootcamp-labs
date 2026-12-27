@@ -17,10 +17,10 @@ SYSTEM_PROMPT = (
     "Do not invent information."
 )
 
-# Early 2026 pricing snapshot (illustrative, not current - verify on provider pricing pages)
+# Pricing snapshot: early 2026, gpt-6-luna December 2026 (illustrative - verify on provider pricing pages)
 MODEL_PRICING = {
     "gpt-4o": {"input": 2.50, "output": 10.00},        # per 1M tokens
-    "gpt-5-mini": {"input": 0.25, "output": 2.00},
+    "gpt-6-luna": {"input": 0.10, "output": 0.50},
     "claude-haiku-4-5": {"input": 1.00, "output": 5.00},
 }
 
@@ -62,7 +62,7 @@ def assemble_prompt(query: str, retrieved_chunks: list[dict]) -> str:
 def estimate_cost(
     input_tokens: int,
     output_tokens: int,
-    model: str = "gpt-5-mini",
+    model: str = "gpt-6-luna",
 ) -> float:
     """Estimate cost for a single request."""
     # TODO 1: look up the model's input and output prices in MODEL_PRICING
@@ -121,38 +121,38 @@ def compare_parameters():
     print("#" * 60)
 
     print("\n--- Varying k (number of retrieved chunks) ---")
-    print(f"{'k':>4} | {'Input Tokens':>13} | {'gpt-5-mini cost':>17} | {'GPT-4o cost':>12}")
+    print(f"{'k':>4} | {'Input Tokens':>13} | {'gpt-6-luna cost':>17} | {'GPT-4o cost':>12}")
     print("-" * 55)
     for k in [1, 3, 5, 10]:
         retriever = SimpleRetriever(chunk_size=128, overlap=32)
         results = retriever.retrieve(query, k=k)
         prompt = assemble_prompt(query, results)
         input_tokens = count_tokens(prompt)
-        cost_mini = estimate_cost(input_tokens, 200, model="gpt-5-mini")
+        cost_luna = estimate_cost(input_tokens, 200, model="gpt-6-luna")
         cost_4o = estimate_cost(input_tokens, 200, model="gpt-4o")
-        print(f"{k:>4} | {input_tokens:>13} | ${cost_mini:>15.6f} | ${cost_4o:>10.6f}")
+        print(f"{k:>4} | {input_tokens:>13} | ${cost_luna:>15.6f} | ${cost_4o:>10.6f}")
 
     print("\n--- Varying chunk_size ---")
-    print(f"{'size':>6} | {'Input Tokens':>13} | {'gpt-5-mini cost':>17} | {'GPT-4o cost':>12}")
+    print(f"{'size':>6} | {'Input Tokens':>13} | {'gpt-6-luna cost':>17} | {'GPT-4o cost':>12}")
     print("-" * 57)
     for chunk_size in [64, 128, 256, 512]:
         retriever = SimpleRetriever(chunk_size=chunk_size, overlap=chunk_size // 4)
         results = retriever.retrieve(query, k=3)
         prompt = assemble_prompt(query, results)
         input_tokens = count_tokens(prompt)
-        cost_mini = estimate_cost(input_tokens, 200, model="gpt-5-mini")
+        cost_luna = estimate_cost(input_tokens, 200, model="gpt-6-luna")
         cost_4o = estimate_cost(input_tokens, 200, model="gpt-4o")
-        print(f"{chunk_size:>6} | {input_tokens:>13} | ${cost_mini:>15.6f} | ${cost_4o:>10.6f}")
+        print(f"{chunk_size:>6} | {input_tokens:>13} | ${cost_luna:>15.6f} | ${cost_4o:>10.6f}")
 
     print("\n--- Varying max_tokens (output budget) ---")
-    print(f"{'max_tokens':>11} | {'gpt-5-mini cost':>17} | {'GPT-4o cost':>12} | {'Note':>20}")
+    print(f"{'max_tokens':>11} | {'gpt-6-luna cost':>17} | {'GPT-4o cost':>12} | {'Note':>20}")
     print("-" * 70)
     retriever = SimpleRetriever(chunk_size=128, overlap=32)
     results = retriever.retrieve(query, k=3)
     prompt = assemble_prompt(query, results)
     input_tokens = count_tokens(prompt)
     for max_tokens in [50, 200, 500, 1000, 4096]:
-        cost_mini = estimate_cost(input_tokens, max_tokens, model="gpt-5-mini")
+        cost_luna = estimate_cost(input_tokens, max_tokens, model="gpt-6-luna")
         cost_4o = estimate_cost(input_tokens, max_tokens, model="gpt-4o")
         note = ""
         if max_tokens == 50:
@@ -161,7 +161,7 @@ def compare_parameters():
             note = "short paragraph"
         elif max_tokens == 4096:
             note = "UNBOUNDED - risk!"
-        print(f"{max_tokens:>11} | ${cost_mini:>15.6f} | ${cost_4o:>10.6f} | {note:>20}")
+        print(f"{max_tokens:>11} | ${cost_luna:>15.6f} | ${cost_4o:>10.6f} | {note:>20}")
 
 
 if __name__ == "__main__":
